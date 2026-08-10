@@ -2,7 +2,7 @@
 /**
  * SimpleCirc API Wrapper
  *
- * Handles all HTTP communication with the SimpleCirc API v1.2
+ * Handles all HTTP communication with the SimpleCirc API.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,14 +19,9 @@ class SimpleCirc_API {
 		$this->api_token = $api_token ?: get_option( 'simplecirc_api_token', '' );
 	}
 
-	// -------------------------------------------------------------------------
-	// Subscribers
-	// -------------------------------------------------------------------------
-
 	/**
 	 * Look up a subscriber by email address.
-	 *
-	 * Returns the subscriber array on success, or null if not found.
+	 * Returns the subscriber array on success, null if not found, or WP_Error.
 	 */
 	public function get_subscriber_by_email( $email ) {
 		$response = $this->request( 'GET', 'subscribers', array( 'email' => rawurlencode( $email ), 'limit' => 1 ) );
@@ -53,31 +48,15 @@ class SimpleCirc_API {
 		return $this->request( 'POST', 'subscribers', array(), $data );
 	}
 
-	// -------------------------------------------------------------------------
-	// Subscriptions
-	// -------------------------------------------------------------------------
-
 	/**
 	 * Create (or renew) a subscription for a subscriber.
-	 * SimpleCirc automatically renews if one already exists.
 	 */
 	public function create_subscription( $account_id, $data ) {
 		return $this->request( 'POST', "subscribers/{$account_id}/subscriptions", array(), $data );
 	}
 
-	// -------------------------------------------------------------------------
-	// Core HTTP helper
-	// -------------------------------------------------------------------------
-
 	/**
 	 * Make an authenticated request to the SimpleCirc API.
-	 *
-	 * @param string $method   HTTP verb (GET|POST).
-	 * @param string $endpoint Path relative to API_BASE.
-	 * @param array  $query    Query-string parameters (for GET).
-	 * @param array  $body     Body data (for POST).
-	 *
-	 * @return array|WP_Error Decoded JSON array, or WP_Error on failure.
 	 */
 	private function request( $method, $endpoint, $query = array(), $body = array() ) {
 		if ( empty( $this->api_token ) ) {

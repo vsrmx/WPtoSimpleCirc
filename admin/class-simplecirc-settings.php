@@ -1,8 +1,6 @@
 <?php
 /**
  * WooCommerce Settings Page — SimpleCirc
- *
- * Adds a "SimpleCirc" tab under WooCommerce > Settings.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -27,16 +25,14 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'desc'  => __( 'Connect WooCommerce to SimpleCirc. Your API token and IDs can be found under Account Settings > API tab in SimpleCirc.', 'wc-simplecirc' ),
 				'id'    => 'simplecirc_section_title',
 			),
-
 			array(
 				'title'    => __( 'API Token', 'wc-simplecirc' ),
 				'type'     => 'password',
-				'desc'     => __( 'Your SimpleCirc API token (Account Settings > API).', 'wc-simplecirc' ),
+				'desc'     => __( 'Your SimpleCirc API token.', 'wc-simplecirc' ),
 				'desc_tip' => true,
 				'id'       => 'simplecirc_api_token',
 				'default'  => '',
 			),
-
 			array(
 				'title'    => __( 'Publication ID', 'wc-simplecirc' ),
 				'type'     => 'text',
@@ -45,11 +41,7 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'id'       => 'simplecirc_publication_id',
 				'default'  => '5146',
 			),
-
-			array(
-				'type' => 'sectionend',
-				'id'   => 'simplecirc_section_end',
-			),
+			array( 'type' => 'sectionend', 'id' => 'simplecirc_section_end' ),
 
 			array(
 				'title' => __( 'Region & Postage IDs', 'wc-simplecirc' ),
@@ -57,7 +49,6 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'desc'  => __( 'Select which region this store serves, then enter the postage IDs for that region. For the USA/Canada/Rest of World store, separate IDs are required for USA+Canada and Rest of World.', 'wc-simplecirc' ),
 				'id'    => 'simplecirc_postage_section',
 			),
-
 			array(
 				'title'    => __( 'Store Region', 'wc-simplecirc' ),
 				'type'     => 'select',
@@ -71,34 +62,30 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 					'us_can_row' => __( 'USA / Canada / Rest of World', 'wc-simplecirc' ),
 				),
 			),
-
 			array(
 				'title'    => __( 'Postage ID - Print', 'wc-simplecirc' ),
 				'type'     => 'text',
-				'desc'     => __( 'SimpleCirc postage ID for Print subscriptions. On the USA/Canada/RoW store this applies to Rest of World orders.', 'wc-simplecirc' ),
+				'desc'     => __( 'Postage ID for Print subscriptions. On the USA/Canada/RoW store this is for Rest of World orders.', 'wc-simplecirc' ),
 				'desc_tip' => true,
 				'id'       => 'simplecirc_postage_print',
 				'default'  => '',
 			),
-
 			array(
 				'title'    => __( 'Postage ID - Digital', 'wc-simplecirc' ),
 				'type'     => 'text',
-				'desc'     => __( 'SimpleCirc postage ID for Digital subscriptions. On the USA/Canada/RoW store this applies to Rest of World orders.', 'wc-simplecirc' ),
+				'desc'     => __( 'Postage ID for Digital subscriptions. On the USA/Canada/RoW store this is for Rest of World orders.', 'wc-simplecirc' ),
 				'desc_tip' => true,
 				'id'       => 'simplecirc_postage_digital',
 				'default'  => '',
 			),
-
 			array(
 				'title'    => __( 'Postage ID - Print + Digital', 'wc-simplecirc' ),
 				'type'     => 'text',
-				'desc'     => __( 'SimpleCirc postage ID for Print + Digital subscriptions. On the USA/Canada/RoW store this applies to Rest of World orders.', 'wc-simplecirc' ),
+				'desc'     => __( 'Postage ID for Print + Digital subscriptions. On the USA/Canada/RoW store this is for Rest of World orders.', 'wc-simplecirc' ),
 				'desc_tip' => true,
 				'id'       => 'simplecirc_postage_print_digital',
 				'default'  => '',
 			),
-
 			array(
 				'title'    => __( 'USA/Canada - Postage ID - Print', 'wc-simplecirc' ),
 				'type'     => 'text',
@@ -107,7 +94,6 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'id'       => 'simplecirc_postage_uscan_print',
 				'default'  => '',
 			),
-
 			array(
 				'title'    => __( 'USA/Canada - Postage ID - Digital', 'wc-simplecirc' ),
 				'type'     => 'text',
@@ -116,7 +102,6 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'id'       => 'simplecirc_postage_uscan_digital',
 				'default'  => '',
 			),
-
 			array(
 				'title'    => __( 'USA/Canada - Postage ID - Print + Digital', 'wc-simplecirc' ),
 				'type'     => 'text',
@@ -125,18 +110,13 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'id'       => 'simplecirc_postage_uscan_print_digital',
 				'default'  => '',
 			),
-
-			array(
-				'type' => 'sectionend',
-				'id'   => 'simplecirc_postage_section_end',
-			),
+			array( 'type' => 'sectionend', 'id' => 'simplecirc_postage_section_end' ),
 
 			array(
 				'title' => __( 'Logging', 'wc-simplecirc' ),
 				'type'  => 'title',
 				'id'    => 'simplecirc_logging_section',
 			),
-
 			array(
 				'title'   => __( 'Enable Logging', 'wc-simplecirc' ),
 				'type'    => 'checkbox',
@@ -144,11 +124,7 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'id'      => 'simplecirc_logging_enabled',
 				'default' => 'yes',
 			),
-
-			array(
-				'type' => 'sectionend',
-				'id'   => 'simplecirc_logging_section_end',
-			),
+			array( 'type' => 'sectionend', 'id' => 'simplecirc_logging_section_end' ),
 
 			array(
 				'title' => __( 'Test Connection', 'wc-simplecirc' ),
@@ -156,18 +132,11 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				'desc'  => '<button type="button" id="simplecirc-test-btn" class="button button-secondary">Test API Connection</button> <span id="simplecirc-test-result" style="margin-left:10px;"></span>',
 				'id'    => 'simplecirc_test_section',
 			),
-
-			array(
-				'type' => 'sectionend',
-				'id'   => 'simplecirc_test_section_end',
-			),
+			array( 'type' => 'sectionend', 'id' => 'simplecirc_test_section_end' ),
 
 		) );
 	}
 
-	/**
-	 * Output all JS in the admin footer, only on the SimpleCirc settings tab.
-	 */
 	public function output_admin_js() {
 		$screen = get_current_screen();
 		$tab    = isset( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : '';
@@ -178,14 +147,10 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 		?>
 		<script>
 		(function() {
-
-			/* Data passed from PHP */
 			var simpleCircData = {
-				ajaxUrl : '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>'
-
+				ajaxUrl: '<?php echo esc_js( admin_url( 'admin-ajax.php' ) ); ?>'
 			};
 
-			/* --- Region toggle --- */
 			var uscanIds = [
 				'simplecirc_postage_uscan_print',
 				'simplecirc_postage_uscan_digital',
@@ -221,7 +186,6 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				} );
 			}
 
-			/* --- Test connection button --- */
 			function initTestBtn() {
 				var btn    = document.getElementById( 'simplecirc-test-btn' );
 				var result = document.getElementById( 'simplecirc-test-result' );
@@ -260,7 +224,6 @@ class SimpleCirc_Settings extends WC_Settings_Page {
 				if ( regionEl ) { regionEl.addEventListener( 'change', updateVisibility ); }
 				initTestBtn();
 			} );
-
 		})();
 		</script>
 		<?php

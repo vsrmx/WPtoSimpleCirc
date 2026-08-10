@@ -3,7 +3,7 @@
  * Plugin Name: WooCommerce SimpleCirc Integration
  * Plugin URI:  https://pvwmag.com
  * Description: Automatically creates subscribers in SimpleCirc when a WooCommerce order is completed.
- * Version:     1.0.8
+ * Version:     1.1.0
  * Author:      Performance VW
  * License:     GPL-2.0+
  * Text Domain: wc-simplecirc
@@ -13,13 +13,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WC_SIMPLECIRC_VERSION', '1.0.8' );
+define( 'WC_SIMPLECIRC_VERSION', '1.1.0' );
 define( 'WC_SIMPLECIRC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WC_SIMPLECIRC_URL', plugin_dir_url( __FILE__ ) );
 
 // Load sub-files
 require_once WC_SIMPLECIRC_PATH . 'includes/class-simplecirc-api.php';
 require_once WC_SIMPLECIRC_PATH . 'includes/class-simplecirc-order-handler.php';
+require_once WC_SIMPLECIRC_PATH . 'includes/class-simplecirc-block-checkout.php';
 require_once WC_SIMPLECIRC_PATH . 'admin/class-simplecirc-admin.php';
 
 // AJAX handler for the test connection button — registered here so it is
@@ -68,9 +69,9 @@ class WC_SimpleCirc {
 			return;
 		}
 
-		// Boot sub-systems
 		new SimpleCirc_Admin();
 		new SimpleCirc_Order_Handler();
+		new SimpleCirc_Block_Checkout();
 	}
 
 	public function woocommerce_missing_notice() {

@@ -1,10 +1,6 @@
 <?php
 /**
  * Admin UI
- *
- * - Settings page under WooCommerce > SimpleCirc
- * - Product-level meta box to mark a product as a SimpleCirc subscription
- *   and specify how many issues it represents
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,24 +10,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 class SimpleCirc_Admin {
 
 	public function __construct() {
-		// Settings page
 		add_filter( 'woocommerce_get_settings_pages', array( $this, 'add_settings_page' ) );
-
-		// Product meta box
 		add_action( 'woocommerce_product_options_general_product_data', array( $this, 'render_product_fields' ) );
 		add_action( 'woocommerce_process_product_meta', array( $this, 'save_product_fields' ) );
-
-		// Admin order column & detail
 		add_action( 'woocommerce_admin_order_data_after_billing_address', array( $this, 'render_order_simplecirc_info' ) );
-
-		// Manual sync button
 		add_action( 'woocommerce_order_action_simplecirc_sync', array( $this, 'manual_sync_action' ) );
 		add_filter( 'woocommerce_order_actions', array( $this, 'add_order_action' ) );
 	}
-
-	// -------------------------------------------------------------------------
-	// Settings page
-	// -------------------------------------------------------------------------
 
 	public function add_settings_page( $pages ) {
 		require_once WC_SIMPLECIRC_PATH . 'admin/class-simplecirc-settings.php';
@@ -39,13 +24,6 @@ class SimpleCirc_Admin {
 		return $pages;
 	}
 
-	// -------------------------------------------------------------------------
-	// Product fields
-	// -------------------------------------------------------------------------
-
-	/**
-	 * Add SimpleCirc fields to the General tab of a product.
-	 */
 	public function render_product_fields() {
 		echo '<div class="options_group simplecirc-product-options">';
 		echo '<h4 style="padding-left:12px;margin-bottom:0;">' . esc_html__( 'SimpleCirc Subscription', 'wc-simplecirc' ) . '</h4>';
@@ -66,7 +44,7 @@ class SimpleCirc_Admin {
 		woocommerce_wp_select( array(
 			'id'          => '_simplecirc_duration',
 			'label'       => __( 'Subscription duration', 'wc-simplecirc' ),
-			'description' => __( 'How many issues this subscription covers. 12 issues = 1 year, 3 issues = 3 months.', 'wc-simplecirc' ),
+			'description' => __( '12 issues = 1 year, 3 issues = 3 months (Print only).', 'wc-simplecirc' ),
 			'desc_tip'    => true,
 			'options'     => array(
 				'12' => __( '12 issues (1 year)', 'wc-simplecirc' ),
@@ -77,9 +55,6 @@ class SimpleCirc_Admin {
 		echo '</div>';
 	}
 
-	/**
-	 * Save the product fields.
-	 */
 	public function save_product_fields( $product_id ) {
 		$product = wc_get_product( $product_id );
 		if ( ! $product ) {
@@ -92,8 +67,6 @@ class SimpleCirc_Admin {
 			$type = '';
 		}
 		$product->update_meta_data( '_simplecirc_type', $type );
-
-		// Keep _simplecirc_enabled in sync for backwards compatibility
 		$product->update_meta_data( '_simplecirc_enabled', ! empty( $type ) ? 'yes' : 'no' );
 
 		$valid_durations = array( '12', '3' );
@@ -105,10 +78,6 @@ class SimpleCirc_Admin {
 
 		$product->save_meta_data();
 	}
-
-	// -------------------------------------------------------------------------
-	// Order page: show SimpleCirc account ID if synced
-	// -------------------------------------------------------------------------
 
 	public function render_order_simplecirc_info( $order ) {
 		$synced     = get_post_meta( $order->get_id(), '_simplecirc_synced', true );
@@ -128,17 +97,12 @@ class SimpleCirc_Admin {
 		}
 	}
 
-	// -------------------------------------------------------------------------
-	// Manual sync order action
-	// -------------------------------------------------------------------------
-
 	public function add_order_action( $actions ) {
 		$actions['simplecirc_sync'] = __( 'Sync to SimpleCirc', 'wc-simplecirc' );
 		return $actions;
 	}
 
 	public function manual_sync_action( $order ) {
-		// Reset synced flag so the handler will process it again.
 		delete_post_meta( $order->get_id(), '_simplecirc_synced' );
 		delete_post_meta( $order->get_id(), '_simplecirc_account_id' );
 

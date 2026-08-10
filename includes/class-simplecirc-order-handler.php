@@ -2,8 +2,7 @@
 /**
  * WooCommerce Order Handler
  *
- * Listens for completed orders that contain a SimpleCirc-linked product,
- * then creates the subscriber + subscription in SimpleCirc.
+ * Listens for orders that move to "processing" and syncs them to SimpleCirc.
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -15,17 +14,13 @@ class SimpleCirc_Order_Handler {
 	public function __construct() {
 		// Fire when an order transitions to "processing" (payment confirmed)
 		add_action( 'woocommerce_order_status_processing', array( $this, 'handle_completed_order' ), 10, 1 );
-
-		// Auto-renew opt-out checkbox on checkout
-		add_action( 'woocommerce_review_order_before_submit', array( $this, 'render_auto_renew_checkbox' ) );
-		add_action( 'woocommerce_checkout_update_order_meta', array( $this, 'save_auto_renew_preference' ) );
 	}
 
 	/**
-	 * Main handler — called when an order is completed.
+	 * Main handler — called when an order moves to processing.
 	 */
 	public function handle_completed_order( $order_id ) {
-		// Avoid processing the same order twice (both hooks can fire).
+		// Avoid processing the same order twice
 		if ( get_post_meta( $order_id, '_simplecirc_synced', true ) ) {
 			return;
 		}
@@ -42,11 +37,9 @@ class SimpleCirc_Order_Handler {
 			return;
 		}
 
-		// Check whether any item in this order is mapped to SimpleCirc.
 		$simplecirc_items = $this->get_simplecirc_items( $order );
 
 		if ( empty( $simplecirc_items ) ) {
-			// Nothing to sync for this order.
 			return;
 		}
 
@@ -56,15 +49,17 @@ class SimpleCirc_Order_Handler {
 		// 1. Find or create the subscriber
 		// ------------------------------------------------------------------
 		$email      = $order->get_billing_email();
-		$first_name = $order->get_billing_first_name();
-		$last_name  = $order->get_billing_last_name();
-		$company    = $order->get_billing_company();
-		$address_1  = $order->get_billing_address_1();
-		$address_2  = $order->get_billing_address_2();
-		$city       = $order->get_billing_city();
-		$state      = $order->get_billing_state();
-		$postcode   = $order->get_billing_postcode();
-		$country    = $this->get_country_name( $order->get_billing_country() );
+		$first_name = $order->get_shipping_first_name() ?: $order->get_billing_first_name();
+		$last_name  = $order->get_shipping_last_name()  ?: $order->get_billing_last_name();
+		$company    = $order->get_shipping_company()    ?: $order->get_billing_company();
+		$address_1  = $order->get_shipping_address_1()  ?: $order->get_billing_address_1();
+		$address_2  = $order->get_shipping_address_2()  ?: $order->get_billing_address_2();
+		$city       = $order->get_shipping_city()       ?: $order->get_billing_city();
+		$state      = $order->get_shipping_state()      ?: $order->get_billing_state();
+		$postcode   = $order->get_shipping_postcode()   ?: $order->get_billing_postcode();
+		$country    = $this->get_country_name(
+			$order->get_shipping_country() ?: $order->get_billing_country()
+		);
 
 		$existing = $api->get_subscriber_by_email( $email );
 
@@ -78,7 +73,6 @@ class SimpleCirc_Order_Handler {
 			$account_id = $existing['account_id'];
 			$this->log( "Order #{$order_id}: Found existing SimpleCirc subscriber {$account_id} for {$email}." );
 		} else {
-			// Create a brand-new subscriber.
 			$subscriber_data = array(
 				'name'      => trim( $first_name . ' ' . $last_name ),
 				'email'     => $email,
@@ -109,18 +103,16 @@ class SimpleCirc_Order_Handler {
 
 		// Read the customer's auto-renew preference saved at checkout.
 		// Default is on (1); only off if they explicitly unchecked the box.
-		$auto_renew = (int) get_post_meta( $order_id, '_simplecirc_auto_renew', true );
-		if ( get_post_meta( $order_id, '_simplecirc_auto_renew', true ) === '' ) {
-			$auto_renew = 1; // Default on for orders placed before this feature existed
-		}
+		$meta_value = get_post_meta( $order_id, '_simplecirc_auto_renew', true );
+		$auto_renew = ( $meta_value === '' ) ? 1 : (int) $meta_value;
 
 		foreach ( $simplecirc_items as $item ) {
-			$amount_paid       = (float) $item['total'];
-			$amount_due        = (float) $item['subtotal'];
-			$tax_amount        = (float) $item['tax'];
-			$promo_code        = $this->get_order_coupon( $order );
-			$postage_id        = $this->get_postage_id( $item['type'], $order->get_billing_country() );
-			$issues_purchased  = (int) $item['issues'];
+			$amount_paid      = (float) $item['total'];
+			$amount_due       = (float) $item['subtotal'];
+			$tax_amount       = (float) $item['tax'];
+			$promo_code       = $this->get_order_coupon( $order );
+			$postage_id       = $this->get_postage_id( $item['type'], $order->get_shipping_country() ?: $order->get_billing_country() );
+			$issues_purchased = (int) $item['issues'];
 
 			$subscription_data = array(
 				'publication_id'   => $publication_id,
@@ -147,12 +139,11 @@ class SimpleCirc_Order_Handler {
 		}
 
 		// ------------------------------------------------------------------
-		// 3. Mark as synced & store the account ID for reference
+		// 3. Mark as synced & store the account ID
 		// ------------------------------------------------------------------
 		update_post_meta( $order_id, '_simplecirc_synced', true );
 		update_post_meta( $order_id, '_simplecirc_account_id', $account_id );
 
-		// Add a private order note.
 		$auto_renew_label = $auto_renew ? __( 'auto-renew ON', 'wc-simplecirc' ) : __( 'auto-renew OFF', 'wc-simplecirc' );
 		$order->add_order_note(
 			sprintf(
@@ -166,72 +157,11 @@ class SimpleCirc_Order_Handler {
 	}
 
 	// -------------------------------------------------------------------------
-	// Auto-renew checkout field
-	// -------------------------------------------------------------------------
-
-	/**
-	 * Render the auto-renew opt-out checkbox just above the Place Order button.
-	 * Only shown when the cart contains at least one SimpleCirc product.
-	 */
-	public function render_auto_renew_checkbox() {
-		if ( ! $this->cart_has_simplecirc_product() ) {
-			return;
-		}
-		?>
-		<div class="simplecirc-auto-renew" style="margin-bottom:15px;">
-			<label for="simplecirc_auto_renew">
-				<input type="checkbox" id="simplecirc_auto_renew" name="simplecirc_auto_renew" value="1" checked="checked" />
-				<?php esc_html_e( 'Automatically renew my subscription', 'wc-simplecirc' ); ?>
-			</label>
-			<p class="description" style="margin:4px 0 0 22px;font-size:0.85em;color:#666;">
-				<?php esc_html_e( 'Your subscription will be renewed automatically when it expires. You can cancel at any time.', 'wc-simplecirc' ); ?>
-			</p>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Save the auto-renew preference to order meta at checkout.
-	 * 1 = auto-renew on (default), 0 = customer opted out.
-	 */
-	public function save_auto_renew_preference( $order_id ) {
-		$auto_renew = isset( $_POST['simplecirc_auto_renew'] ) ? 1 : 0;
-		update_post_meta( $order_id, '_simplecirc_auto_renew', $auto_renew );
-	}
-
-	/**
-	 * Check whether the current cart contains at least one SimpleCirc product.
-	 */
-	private function cart_has_simplecirc_product() {
-		if ( ! WC()->cart ) {
-			return false;
-		}
-		foreach ( WC()->cart->get_cart() as $cart_item ) {
-			$product = $cart_item['data'];
-			if ( ! $product ) {
-				continue;
-			}
-			$type = $product->get_meta( '_simplecirc_type' );
-			if ( ! empty( $type ) ) {
-				return true;
-			}
-			// Legacy fallback
-			if ( $product->get_meta( '_simplecirc_enabled' ) === 'yes' ) {
-				return true;
-			}
-		}
-		return false;
-	}
-
-	// -------------------------------------------------------------------------
 	// Helpers
 	// -------------------------------------------------------------------------
 
 	/**
-	 * Return the order items that are mapped to SimpleCirc.
-	 * A product is a SimpleCirc subscription when "_simplecirc_type" is set to
-	 * print, digital, or print_digital.
-	 * Issue count is read from "_simplecirc_duration" (12 or 3).
+	 * Return order items mapped to SimpleCirc, with type and issue count.
 	 */
 	private function get_simplecirc_items( $order ) {
 		$items = array();
@@ -244,14 +174,12 @@ class SimpleCirc_Order_Handler {
 
 			$type = $product->get_meta( '_simplecirc_type' );
 			if ( empty( $type ) ) {
-				// Fall back to legacy _simplecirc_enabled flag
 				if ( $product->get_meta( '_simplecirc_enabled' ) !== 'yes' ) {
 					continue;
 				}
-				$type = 'print'; // Sensible default for legacy products
+				$type = 'print';
 			}
 
-			// Duration: 12 issues (1 year) or 3 issues (3 months). Default 12.
 			$duration = (int) $product->get_meta( '_simplecirc_duration' );
 			if ( ! in_array( $duration, array( 3, 12 ), true ) ) {
 				$duration = 12;
@@ -272,33 +200,18 @@ class SimpleCirc_Order_Handler {
 
 	/**
 	 * Resolve the correct postage ID for a given subscription type and billing country.
-	 *
-	 * For UK and EU stores there is one set of postage IDs.
-	 * For the USA/Canada/RoW store, US and CA use the uscan postage IDs;
-	 * every other country uses the standard (Rest of World) postage IDs.
+	 * On the USA/Canada/RoW store, US and CA use uscan IDs; everything else uses RoW.
 	 */
 	private function get_postage_id( $type, $billing_country = '' ) {
 		$region = get_option( 'simplecirc_region', 'us_can_row' );
 
-		// On the USA/Canada/RoW store, split by country.
-		if ( $region === 'us_can_row' ) {
-			$us_can_countries = array( 'US', 'CA' );
-			if ( in_array( strtoupper( $billing_country ), $us_can_countries, true ) ) {
-				$map = array(
-					'print'         => get_option( 'simplecirc_postage_uscan_print', '' ),
-					'digital'       => get_option( 'simplecirc_postage_uscan_digital', '' ),
-					'print_digital' => get_option( 'simplecirc_postage_uscan_print_digital', '' ),
-				);
-			} else {
-				// Rest of World
-				$map = array(
-					'print'         => get_option( 'simplecirc_postage_print', '' ),
-					'digital'       => get_option( 'simplecirc_postage_digital', '' ),
-					'print_digital' => get_option( 'simplecirc_postage_print_digital', '' ),
-				);
-			}
+		if ( $region === 'us_can_row' && in_array( strtoupper( $billing_country ), array( 'US', 'CA' ), true ) ) {
+			$map = array(
+				'print'         => get_option( 'simplecirc_postage_uscan_print', '' ),
+				'digital'       => get_option( 'simplecirc_postage_uscan_digital', '' ),
+				'print_digital' => get_option( 'simplecirc_postage_uscan_print_digital', '' ),
+			);
 		} else {
-			// UK or EU — single set of postage IDs.
 			$map = array(
 				'print'         => get_option( 'simplecirc_postage_print', '' ),
 				'digital'       => get_option( 'simplecirc_postage_digital', '' ),
@@ -319,7 +232,6 @@ class SimpleCirc_Order_Handler {
 
 	/**
 	 * Convert a two-letter ISO country code to a full country name.
-	 * Falls back to the code itself if WooCommerce can't resolve it.
 	 */
 	private function get_country_name( $code ) {
 		$countries = WC()->countries ? WC()->countries->get_countries() : array();
@@ -327,7 +239,7 @@ class SimpleCirc_Order_Handler {
 	}
 
 	/**
-	 * Schedule a single retry attempt after 5 minutes if the API call failed.
+	 * Schedule a single retry attempt after 5 minutes.
 	 */
 	private function schedule_retry( $order_id ) {
 		if ( ! wp_next_scheduled( 'simplecirc_retry_order', array( $order_id ) ) ) {
@@ -340,12 +252,15 @@ class SimpleCirc_Order_Handler {
 	 * Write a message to the WooCommerce log.
 	 */
 	private function log( $message ) {
+		if ( get_option( 'simplecirc_logging_enabled', 'yes' ) !== 'yes' ) {
+			return;
+		}
 		$logger = wc_get_logger();
 		$logger->info( $message, array( 'source' => 'simplecirc' ) );
 	}
 }
 
-// Retry hook (called by WP-Cron).
+// Retry hook (called by WP-Cron)
 add_action( 'simplecirc_retry_order', function( $order_id ) {
 	$handler = new SimpleCirc_Order_Handler();
 	$handler->handle_completed_order( $order_id );
